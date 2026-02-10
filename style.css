@@ -1,0 +1,1237 @@
+/* ══════════════════════════════════════════════
+   TIC-TAC-TOE — Premium Indie Game UI
+   ══════════════════════════════════════════════ */
+
+/* ── Reset & Custom Properties ── */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    /* Surfaces */
+    --bg: #08080f;
+    --bg-secondary: #0d0d18;
+    --surface: #111122;
+    --surface-hover: #16162e;
+    --border: #1e1e3a;
+    --border-subtle: #161630;
+
+    /* Player Accents */
+    --x-hue: 190;
+    --o-hue: 330;
+    --x: hsl(var(--x-hue), 100%, 60%);
+    --x-soft: hsl(var(--x-hue), 80%, 50%);
+    --x-glow: hsla(var(--x-hue), 100%, 55%, 0.35);
+    --x-bg: hsla(var(--x-hue), 100%, 55%, 0.06);
+    --o: hsl(var(--o-hue), 100%, 68%);
+    --o-soft: hsl(var(--o-hue), 80%, 58%);
+    --o-glow: hsla(var(--o-hue), 100%, 65%, 0.35);
+    --o-bg: hsla(var(--o-hue), 100%, 65%, 0.06);
+
+    /* Dynamic accent — JS toggles body[data-turn] */
+    --accent: var(--x);
+    --accent-soft: var(--x-soft);
+    --accent-glow: var(--x-glow);
+    --accent-bg: var(--x-bg);
+
+    /* Neutral */
+    --text: #d8d8f0;
+    --text-muted: #5a5a80;
+    --text-dim: #3a3a5a;
+    --draw-clr: #7878a0;
+
+    /* Radii & Motion */
+    --radius: 16px;
+    --radius-sm: 10px;
+    --radius-pill: 50px;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --speed: 0.2s;
+    --speed-slow: 0.4s;
+}
+
+/* Accent swap via data attribute */
+body[data-turn="o"] {
+    --accent: var(--o);
+    --accent-soft: var(--o-soft);
+    --accent-glow: var(--o-glow);
+    --accent-bg: var(--o-bg);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BACKGROUND LAYER SYSTEM
+   ──────────────────────────────────────────────────────────────
+   L1  body          — base dark gradient
+   L2  .bg-glow-x    — 4 diagonal beams forming abstract X (left)
+   L3  .bg-glow-o    — ring halo forming abstract O (right)
+   L4  .bg-grain     — dual-texture CSS grain
+   L5  .ambient-glow — turn-reactive center light
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── L1 : Base Canvas ── */
+body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 48%, hsla(250, 25%, 10%, 1) 0%, transparent 100%),
+        linear-gradient(170deg, #060610 0%, #08080f 40%, #0a0816 100%);
+    background-color: #060610;
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.bg-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* ──────────────────────────────────────────────────────────
+   L2 : X-SIDE — ABSTRACT X (left, cyan)
+   4 narrow elongated beams, paired into two crosses:
+     Beam A1 (↘) + Beam A2 (↙) = primary cross
+     Beam B1 (↘) + Beam B2 (↙) = secondary, offset
+   The intersection of these 4 beams reads as an
+   abstract, blurred X shape embedded in ambient light.
+   ────────────────────────────────────────────────────────── */
+
+.bg-glow-x {
+    z-index: 0;
+    /* Base wash: ties the beams into one glow field */
+    background:
+        radial-gradient(
+            ellipse 38% 65% at 15% 48%,
+            hsla(var(--x-hue), 100%, 55%, 0.035) 0%,
+            transparent 70%
+        );
+    transition: opacity 0.8s var(--ease);
+}
+
+/* All 4 beams share these base properties */
+.bg-glow-x::before,
+.bg-glow-x::after,
+.bg-glow-x span,
+.bg-glow-x span::before {
+    content: '';
+    position: absolute;
+    border-radius: 40% 60% 55% 45%;
+    will-change: transform;
+    transition: filter 0.6s var(--ease), opacity 0.8s var(--ease);
+}
+
+.bg-glow-x span {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* Beam A1: primary diagonal ↘  (top-left to center) */
+.bg-glow-x::before {
+    width: 48vw;
+    height: 18vh;
+    top: 15%;
+    left: -10%;
+    background:
+        radial-gradient(
+            ellipse 100% 100% at 50% 50%,
+            hsla(var(--x-hue), 100%, 55%, 0.12) 0%,
+            hsla(var(--x-hue), 95%, 50%, 0.05) 40%,
+            transparent 80%
+        );
+    filter: blur(60px);
+    transform: rotate(-35deg);
+    animation: driftXa1 28s var(--ease) infinite alternate;
+}
+
+/* Beam A2: counter diagonal ↙  (bottom-left to center) */
+.bg-glow-x::after {
+    width: 45vw;
+    height: 16vh;
+    bottom: 15%;
+    left: -8%;
+    background:
+        radial-gradient(
+            ellipse 100% 100% at 50% 50%,
+            hsla(var(--x-hue), 95%, 52%, 0.10) 0%,
+            hsla(var(--x-hue), 85%, 48%, 0.04) 40%,
+            transparent 80%
+        );
+    filter: blur(65px);
+    transform: rotate(35deg);
+    animation: driftXa2 33s var(--ease) infinite alternate;
+}
+
+/* Beam B1: secondary diagonal ↘ (offset, fainter) */
+.bg-glow-x span::before {
+    width: 38vw;
+    height: 14vh;
+    top: 22%;
+    left: -4%;
+    background:
+        radial-gradient(
+            ellipse 100% 100% at 55% 50%,
+            hsla(var(--x-hue), 90%, 50%, 0.07) 0%,
+            hsla(var(--x-hue), 80%, 45%, 0.02) 50%,
+            transparent 85%
+        );
+    filter: blur(70px);
+    transform: rotate(-42deg);
+    animation: driftXb1 35s var(--ease) infinite alternate;
+}
+
+/* Beam B2: secondary counter ↙ (via span's own bg) */
+.bg-glow-x span {
+    background:
+        radial-gradient(
+            ellipse 35vw 12vh at 10% 65%,
+            hsla(var(--x-hue), 85%, 50%, 0.06) 0%,
+            hsla(var(--x-hue), 75%, 45%, 0.02) 45%,
+            transparent 80%
+        );
+    filter: blur(75px);
+    transform: rotate(40deg);
+    transform-origin: 20% 60%;
+    animation: driftXb2 40s var(--ease) infinite alternate;
+}
+
+@keyframes driftXa1 {
+    0%   { transform: rotate(-35deg) translate(0, 0); }
+    50%  { transform: rotate(-33deg) translate(5px, 4px); }
+    100% { transform: rotate(-31deg) translate(10px, 8px); }
+}
+@keyframes driftXa2 {
+    0%   { transform: rotate(35deg) translate(0, 0); }
+    50%  { transform: rotate(37deg) translate(-4px, -3px); }
+    100% { transform: rotate(39deg) translate(-8px, -7px); }
+}
+@keyframes driftXb1 {
+    0%   { transform: rotate(-42deg) translate(0, 0); }
+    100% { transform: rotate(-38deg) translate(6px, 5px); }
+}
+@keyframes driftXb2 {
+    0%   { transform: rotate(40deg) translate(0, 0); }
+    100% { transform: rotate(43deg) translate(-5px, -6px); }
+}
+
+/* ──────────────────────────────────────────────────────────
+   L3 : O-SIDE — ABSTRACT O (right, magenta)
+   A ring halo effect: a large radial with a transparent
+   center creates the "hole" of the O. A warm fill behind
+   it provides depth. A secondary outer bloom softens
+   the edge into atmosphere.
+   ────────────────────────────────────────────────────────── */
+
+.bg-glow-o {
+    z-index: 0;
+    /* Wide ambient wash anchoring the right side */
+    background:
+        radial-gradient(
+            ellipse 32% 60% at 86% 50%,
+            hsla(var(--o-hue), 100%, 65%, 0.03) 0%,
+            transparent 70%
+        );
+    transition: opacity 0.8s var(--ease);
+}
+
+.bg-glow-o::before,
+.bg-glow-o::after,
+.bg-glow-o span,
+.bg-glow-o span::before {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+    transition: filter 0.6s var(--ease), opacity 0.8s var(--ease);
+}
+
+.bg-glow-o span {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* Ring: radial gradient with transparent center = hollow O */
+.bg-glow-o::before {
+    width: 40vw;
+    height: 40vw;
+    max-width: 500px;
+    max-height: 500px;
+    top: 50%;
+    right: -8%;
+    transform: translateY(-50%);
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            transparent 28%,
+            hsla(var(--o-hue), 100%, 65%, 0.09) 40%,
+            hsla(var(--o-hue), 90%, 60%, 0.05) 55%,
+            hsla(var(--o-hue), 80%, 55%, 0.015) 70%,
+            transparent 85%
+        );
+    filter: blur(50px);
+    animation: driftO1 30s var(--ease) infinite alternate;
+}
+
+/* Inner warm fill behind the ring — gives the O depth */
+.bg-glow-o::after {
+    width: 20vw;
+    height: 20vw;
+    max-width: 260px;
+    max-height: 260px;
+    top: 50%;
+    right: 2%;
+    transform: translateY(-50%);
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            hsla(var(--o-hue), 95%, 62%, 0.05) 0%,
+            hsla(var(--o-hue), 80%, 55%, 0.02) 50%,
+            transparent 80%
+        );
+    filter: blur(60px);
+    animation: driftO2 36s var(--ease) infinite alternate;
+}
+
+/* Outer bloom: very wide, very faint, extends the ring atmosphere */
+.bg-glow-o span::before {
+    width: 52vw;
+    height: 52vw;
+    max-width: 650px;
+    max-height: 650px;
+    top: 50%;
+    right: -14%;
+    transform: translateY(-50%);
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            transparent 30%,
+            hsla(var(--o-hue), 85%, 60%, 0.04) 45%,
+            hsla(var(--o-hue), 70%, 55%, 0.01) 65%,
+            transparent 80%
+        );
+    filter: blur(90px);
+    animation: driftO3 42s var(--ease) infinite alternate;
+}
+
+/* Secondary warm spill (span bg) — bottom-right accent */
+.bg-glow-o span {
+    background:
+        radial-gradient(
+            ellipse 22vw 28vh at 85% 72%,
+            hsla(var(--o-hue), 90%, 62%, 0.04) 0%,
+            hsla(var(--o-hue), 70%, 55%, 0.01) 50%,
+            transparent 80%
+        );
+    filter: blur(80px);
+}
+
+@keyframes driftO1 {
+    0%   { transform: translateY(-50%) scale(1) rotate(0deg); }
+    50%  { transform: translateY(-50%) scale(1.02) rotate(2deg); }
+    100% { transform: translateY(-50%) scale(1.04) rotate(4deg); }
+}
+@keyframes driftO2 {
+    0%   { transform: translateY(-50%) translate(0, 0); }
+    50%  { transform: translateY(-50%) translate(3px, -4px); }
+    100% { transform: translateY(-50%) translate(6px, -8px); }
+}
+@keyframes driftO3 {
+    0%   { transform: translateY(-50%) scale(1); }
+    100% { transform: translateY(-50%) scale(1.03); }
+}
+
+/* ──────────────────────────────────────────────────────────
+   TURN-BASED GLOW INTENSIFICATION
+   When it's X's turn the left glow brightens slightly;
+   when it's O's turn the right glow brightens.
+   Opacity transitions keep it smooth, not jarring.
+   ────────────────────────────────────────────────────────── */
+
+/* X's turn: X glow intensifies, O glow recedes */
+body[data-turn="x"] .bg-glow-x { opacity: 1; }
+body[data-turn="x"] .bg-glow-x::before { filter: blur(55px); }
+body[data-turn="x"] .bg-glow-x::after  { filter: blur(58px); }
+body[data-turn="x"] .bg-glow-o { opacity: 0.55; }
+
+/* O's turn: O glow intensifies, X glow recedes */
+body[data-turn="o"] .bg-glow-o { opacity: 1; }
+body[data-turn="o"] .bg-glow-o::before { filter: blur(42px); }
+body[data-turn="o"] .bg-glow-o::after  { filter: blur(52px); }
+body[data-turn="o"] .bg-glow-x { opacity: 0.55; }
+
+/* ──────────────────────────────────────────────────────────
+   L4 : DUAL-LAYER CSS GRAIN
+   Two distinct textures at different scales and opacities:
+   • Layer A (element bg): Fine 2–4px stipple, high-frequency
+   • Layer B (::before): Coarser 4–7px stipple, low-frequency
+   • Layer C (::after): Mid-range 3–5px, slight offset pattern
+   Stacking different frequencies prevents visible tiling
+   and creates organic, film-like texture.
+   ────────────────────────────────────────────────────────── */
+
+.bg-grain {
+    z-index: 1;
+    /* Fine grain: tight 2-3px pixels, slightly warm */
+    opacity: 0.032;
+    mix-blend-mode: overlay;
+    background:
+        repeating-conic-gradient(#b0b0b0 0% 25%, transparent 0% 50%) 0 0   / 2px 2px,
+        repeating-conic-gradient(#a0a0a0 0% 25%, transparent 0% 50%) 1px 0  / 3px 3px,
+        repeating-conic-gradient(#c0c0c0 0% 25%, transparent 0% 50%) 0 1px  / 4px 4px;
+}
+
+/* Coarse grain: larger cells, different offset — prevents
+   moiré pattern and adds tactile depth to dark areas */
+.bg-grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.5;
+    mix-blend-mode: overlay;
+    background:
+        repeating-conic-gradient(#d0d0d0 0% 25%, transparent 0% 50%) 2px 1px / 6px 6px,
+        repeating-conic-gradient(#909090 0% 25%, transparent 0% 50%) 0 3px   / 7px 7px;
+}
+
+/* Mid-frequency grain: bridges the fine and coarse layers
+   for smooth tonal gradation across the viewport */
+.bg-grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.4;
+    mix-blend-mode: overlay;
+    background:
+        repeating-conic-gradient(#bbb 0% 25%, transparent 0% 50%) 1px 2px / 4px 5px,
+        repeating-conic-gradient(#999 0% 25%, transparent 0% 50%) 3px 0   / 5px 3px;
+}
+
+/* ──────────────────────────────────────────────────────────
+   L5 : AMBIENT CENTER GLOW
+   ────────────────────────────────────────────────────────── */
+
+.ambient-glow {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 500px;
+    height: 500px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%);
+    opacity: 0.10;
+    filter: blur(80px);
+    pointer-events: none;
+    transition: background 1s var(--ease), opacity 0.8s var(--ease);
+    z-index: 1;
+    animation: ambientBreath 10s var(--ease) infinite alternate;
+}
+
+@keyframes ambientBreath {
+    0%   { transform: translate(-50%, -50%) scale(1);    opacity: 0.08; }
+    100% { transform: translate(-50%, -50%) scale(1.07); opacity: 0.14; }
+}
+
+/* Win state */
+body.game-won .ambient-glow {
+    opacity: 0.26;
+    animation: ambientPulse 2s var(--ease) infinite;
+}
+
+body.game-won .bg-glow-x::before,
+body.game-won .bg-glow-x::after,
+body.game-won .bg-glow-o::before,
+body.game-won .bg-glow-o::after {
+    filter: blur(45px);
+}
+
+/* Both sides return to full brightness on win */
+body.game-won .bg-glow-x,
+body.game-won .bg-glow-o {
+    opacity: 1;
+}
+
+/* Draw state */
+body.game-draw .ambient-glow {
+    background: radial-gradient(circle, hsla(260, 25%, 50%, 0.12) 0%, transparent 68%);
+    opacity: 0.08;
+}
+
+body.game-draw .bg-glow-x,
+body.game-draw .bg-glow-o {
+    opacity: 0.45;
+}
+
+@keyframes ambientPulse {
+    0%, 100% { opacity: 0.20; transform: translate(-50%, -50%) scale(1); }
+    50%      { opacity: 0.32; transform: translate(-50%, -50%) scale(1.09); }
+}
+
+/* ── Container ── */
+.container {
+    text-align: center;
+    max-width: 400px;
+    width: 100%;
+    position: relative;
+    z-index: 2;
+    animation: containerIn 0.6s var(--ease) both;
+}
+
+@keyframes containerIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Header ── */
+.header {
+    margin-bottom: 22px;
+}
+
+.logo {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.logo-x {
+    color: var(--x);
+    text-shadow: 0 0 24px var(--x-glow);
+    transition: text-shadow var(--speed-slow) var(--ease);
+}
+
+.logo-separator {
+    color: var(--text-dim);
+    font-weight: 400;
+    font-size: 1.6rem;
+    opacity: 0.4;
+}
+
+.logo-o {
+    color: var(--o);
+    text-shadow: 0 0 24px var(--o-glow);
+    transition: text-shadow var(--speed-slow) var(--ease);
+}
+
+/* Active player logo letter glows brighter */
+body[data-turn="x"] .logo-x { text-shadow: 0 0 30px var(--x-glow), 0 0 60px hsla(var(--x-hue),100%,55%,0.15); }
+body[data-turn="o"] .logo-o { text-shadow: 0 0 30px var(--o-glow), 0 0 60px hsla(var(--o-hue),100%,65%,0.15); }
+
+.tagline {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    margin-top: 2px;
+}
+
+/* ── Mode Selector ── */
+.mode-selector {
+    margin-bottom: 14px;
+}
+
+.mode-track {
+    display: inline-flex;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 3px;
+    gap: 2px;
+}
+
+/* Sliding indicator behind active button */
+.mode-indicator {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    height: calc(100% - 6px);
+    background: var(--accent-bg);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-pill);
+    transition: transform var(--speed-slow) var(--ease-spring),
+                background var(--speed-slow) var(--ease),
+                border-color var(--speed-slow) var(--ease);
+    z-index: 0;
+    opacity: 0.7;
+}
+
+/* When AI is active, slide indicator right */
+.mode-track:has(#btn-ai.active) .mode-indicator {
+    transform: translateX(100%);
+}
+
+.mode-btn {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 20px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color var(--speed) var(--ease);
+    white-space: nowrap;
+}
+
+.mode-btn svg {
+    opacity: 0.5;
+    transition: opacity var(--speed) var(--ease);
+}
+
+.mode-btn:hover {
+    color: var(--text);
+}
+
+.mode-btn:hover svg {
+    opacity: 0.8;
+}
+
+.mode-btn.active {
+    color: var(--accent);
+}
+
+.mode-btn.active svg {
+    opacity: 1;
+}
+
+/* ── Difficulty Selector ── */
+.difficulty-selector {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 14px;
+    animation: slideDown 0.3s var(--ease-spring) both;
+}
+
+.difficulty-selector.hidden {
+    display: none;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.diff-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--speed) var(--ease);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.diff-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: all var(--speed) var(--ease);
+}
+
+.diff-btn:hover {
+    border-color: var(--text-dim);
+    color: var(--text);
+}
+
+.diff-btn:hover .diff-dot {
+    background: var(--text-muted);
+}
+
+/* Easy = soft green-ish, Medium = amber, Hard = red/magenta */
+.diff-btn.active[data-diff="easy"] {
+    border-color: hsl(160, 60%, 45%);
+    color: hsl(160, 60%, 55%);
+    background: hsla(160, 60%, 45%, 0.08);
+}
+.diff-btn.active[data-diff="easy"] .diff-dot { background: hsl(160, 60%, 55%); box-shadow: 0 0 6px hsla(160,60%,55%,0.5); }
+
+.diff-btn.active[data-diff="medium"] {
+    border-color: hsl(35, 90%, 55%);
+    color: hsl(35, 90%, 60%);
+    background: hsla(35, 90%, 55%, 0.08);
+}
+.diff-btn.active[data-diff="medium"] .diff-dot { background: hsl(35, 90%, 60%); box-shadow: 0 0 6px hsla(35,90%,60%,0.5); }
+
+.diff-btn.active[data-diff="hard"] {
+    border-color: hsl(350, 90%, 60%);
+    color: hsl(350, 90%, 65%);
+    background: hsla(350, 90%, 60%, 0.08);
+}
+.diff-btn.active[data-diff="hard"] .diff-dot { background: hsl(350, 90%, 65%); box-shadow: 0 0 6px hsla(350,90%,65%,0.5); }
+
+.diff-btn:active {
+    transform: scale(0.95);
+}
+
+/* ── Scoreboard ── */
+.scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.score {
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    padding: 10px 0;
+    min-width: 85px;
+    transition: all var(--speed-slow) var(--ease);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle gradient overlay on score cards */
+.score::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--speed-slow) var(--ease);
+    border-radius: inherit;
+}
+
+.x-score::before { background: linear-gradient(180deg, var(--x-bg) 0%, transparent 100%); }
+.o-score::before { background: linear-gradient(180deg, var(--o-bg) 0%, transparent 100%); }
+.draw-score::before { background: linear-gradient(180deg, hsla(260,30%,50%,0.04) 0%, transparent 100%); }
+
+/* Leading score glows */
+.score.leading::before { opacity: 1; }
+.score.leading { border-color: var(--border); }
+.x-score.leading { border-color: hsla(var(--x-hue),80%,55%,0.3); }
+.o-score.leading { border-color: hsla(var(--o-hue),80%,60%,0.3); }
+
+/* Dimmed losing side */
+.score.trailing {
+    opacity: 0.5;
+}
+
+.score-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    position: relative;
+}
+
+.x-score .score-label { color: var(--x); }
+.o-score .score-label { color: var(--o); }
+.draw-score .score-label { color: var(--draw-clr); }
+
+.score-value {
+    display: block;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+    position: relative;
+    transition: transform 0.3s var(--ease-spring);
+}
+
+/* Score pop on update */
+.score-value.pop {
+    animation: scorePop 0.4s var(--ease-spring);
+}
+
+@keyframes scorePop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.5); }
+    100% { transform: scale(1); }
+}
+
+/* ── Status Bar ── */
+.status {
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 18px;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: all var(--speed) var(--ease);
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Animated accent bar at status top */
+.status::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.6;
+    transition: background var(--speed-slow) var(--ease), opacity var(--speed) var(--ease);
+}
+
+.status.x-turn {
+    color: var(--x);
+    border-color: hsla(var(--x-hue), 80%, 55%, 0.2);
+}
+
+.status.o-turn {
+    color: var(--o);
+    border-color: hsla(var(--o-hue), 80%, 60%, 0.2);
+}
+
+.status.winner {
+    animation: statusWin 0.5s var(--ease-spring);
+}
+
+.status.winner::after {
+    opacity: 1;
+    height: 2px;
+    animation: glowBar 1.5s var(--ease) infinite alternate;
+}
+
+@keyframes statusWin {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+
+@keyframes glowBar {
+    0% { box-shadow: 0 0 8px var(--accent-glow); }
+    100% { box-shadow: 0 0 20px var(--accent-glow); }
+}
+
+.status.draw {
+    color: var(--draw-clr);
+}
+
+.status.draw::after {
+    background: var(--draw-clr);
+    opacity: 0.3;
+}
+
+/* Thinking shimmer for AI */
+.status.thinking::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--accent-bg), transparent);
+    animation: shimmer 1.5s var(--ease) infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* ── Game Board ── */
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 0 auto 22px;
+    max-width: 320px;
+    position: relative;
+    padding: 6px;
+    background: var(--bg-secondary);
+    border-radius: calc(var(--radius) + 6px);
+    border: 1px solid var(--border-subtle);
+}
+
+/* Board glows subtly with accent */
+.board::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--accent-bg), transparent 40%, transparent 60%, var(--accent-bg));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    transition: background var(--speed-slow) var(--ease);
+}
+
+/* Hard difficulty: board gets sharper border */
+body[data-difficulty="hard"] .board {
+    border-color: hsla(350, 60%, 50%, 0.15);
+}
+
+.cell {
+    aspect-ratio: 1;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: 2.6rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--speed) var(--ease);
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Hover preview: faint ghost of current player's mark */
+.cell:not(.taken):not(.game-over)::after {
+    content: attr(data-preview);
+    position: absolute;
+    font-size: 2.2rem;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease), transform var(--speed) var(--ease);
+    transform: scale(0.7);
+    pointer-events: none;
+}
+
+body[data-turn="x"] .cell:not(.taken):not(.game-over)::after {
+    color: var(--x);
+}
+
+body[data-turn="o"] .cell:not(.taken):not(.game-over)::after {
+    color: var(--o);
+}
+
+.cell:hover:not(.taken):not(.game-over) {
+    background: var(--surface-hover);
+    border-color: hsla(0, 0%, 100%, 0.08);
+    transform: scale(1.04);
+    box-shadow: 0 0 0 0 var(--accent-glow);
+}
+
+.cell:hover:not(.taken):not(.game-over)::after {
+    opacity: 0.15;
+    transform: scale(1);
+}
+
+.cell:active:not(.taken):not(.game-over) {
+    transform: scale(0.97);
+}
+
+.cell.taken {
+    cursor: default;
+}
+
+/* Placed marks */
+.cell.x {
+    color: var(--x);
+    text-shadow: 0 0 18px var(--x-glow);
+    animation: markIn 0.35s var(--ease-spring) both;
+}
+
+.cell.o {
+    color: var(--o);
+    text-shadow: 0 0 18px var(--o-glow);
+    animation: markIn 0.35s var(--ease-spring) both;
+}
+
+/* AI move on hard difficulty: board pulses */
+body[data-difficulty="hard"] .cell.o.ai-placed {
+    animation: markInHard 0.35s var(--ease-spring) both;
+}
+
+@keyframes markIn {
+    0% { transform: scale(0) rotate(-15deg); opacity: 0; }
+    60% { transform: scale(1.1) rotate(2deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes markInHard {
+    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+    40% { transform: scale(1.2) rotate(3deg); }
+    70% { transform: scale(0.95) rotate(-1deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Winning cells */
+.cell.win-cell {
+    z-index: 2;
+    animation: winCellGlow 1.5s var(--ease) infinite alternate;
+}
+
+.cell.win-cell.x {
+    background: var(--x-bg);
+    border-color: hsla(var(--x-hue), 100%, 55%, 0.5);
+    box-shadow: 0 0 20px var(--x-glow), inset 0 0 20px hsla(var(--x-hue),100%,55%,0.05);
+    text-shadow: 0 0 24px var(--x-glow), 0 0 48px hsla(var(--x-hue),100%,55%,0.2);
+}
+
+.cell.win-cell.o {
+    background: var(--o-bg);
+    border-color: hsla(var(--o-hue), 100%, 65%, 0.5);
+    box-shadow: 0 0 20px var(--o-glow), inset 0 0 20px hsla(var(--o-hue),100%,65%,0.05);
+    text-shadow: 0 0 24px var(--o-glow), 0 0 48px hsla(var(--o-hue),100%,65%,0.2);
+}
+
+@keyframes winCellGlow {
+    0% { transform: scale(1); filter: brightness(1); }
+    100% { transform: scale(1.03); filter: brightness(1.1); }
+}
+
+/* Non-winning cells fade out on game end */
+.cell.game-over:not(.win-cell) {
+    opacity: 0.35;
+    transition: opacity 0.5s var(--ease);
+}
+
+/* Draw state: all cells get subtle neutral glow */
+body.game-draw .cell.game-over {
+    opacity: 0.55;
+    border-color: hsla(260, 30%, 50%, 0.15);
+}
+
+/* Board pulse on hard AI move */
+.board.ai-pulse {
+    animation: boardPulse 0.4s var(--ease);
+}
+
+@keyframes boardPulse {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; }
+    50% { box-shadow: 0 0 30px var(--o-glow); }
+}
+
+/* ── Controls ── */
+.controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 24px;
+    border: none;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--speed) var(--ease);
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn:active {
+    transform: scale(0.94);
+}
+
+.btn svg {
+    transition: transform var(--speed) var(--ease);
+}
+
+.btn-restart {
+    background: var(--accent);
+    color: var(--bg);
+    transition: background var(--speed-slow) var(--ease),
+                box-shadow var(--speed) var(--ease),
+                transform var(--speed) var(--ease);
+}
+
+.btn-restart:hover {
+    box-shadow: 0 4px 24px var(--accent-glow);
+    transform: translateY(-2px);
+}
+
+.btn-restart:hover svg {
+    transform: rotate(-45deg);
+}
+
+.btn-restart:active {
+    transform: translateY(0) scale(0.96);
+}
+
+.btn-reset {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--text-muted);
+}
+
+.btn-reset:hover {
+    border-color: var(--text-dim);
+    color: var(--text);
+    background: var(--surface);
+    transform: translateY(-2px);
+}
+
+.btn-reset:active {
+    transform: translateY(0) scale(0.96);
+}
+
+/* ── Win Line (hidden — reserved for future) ── */
+.win-line {
+    display: none;
+}
+
+/* ── Footer ── */
+.footer {
+    margin-top: 6px;
+}
+
+.footer span {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+}
+
+kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    font-family: inherit;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+}
+
+/* ══════════════════════════════════════
+   Difficulty-Aware Background Tuning
+   ══════════════════════════════════════ */
+
+/* Easy — dreamy, diffuse */
+body[data-difficulty="easy"] .ambient-glow {
+    filter: blur(110px);
+    opacity: 0.06;
+}
+body[data-difficulty="easy"] .bg-glow-x::before,
+body[data-difficulty="easy"] .bg-glow-x::after,
+body[data-difficulty="easy"] .bg-glow-x span::before {
+    filter: blur(100px);
+}
+body[data-difficulty="easy"] .bg-glow-o::before,
+body[data-difficulty="easy"] .bg-glow-o::after,
+body[data-difficulty="easy"] .bg-glow-o span::before {
+    filter: blur(100px);
+}
+
+/* Hard — tighter, sharper */
+body[data-difficulty="hard"] .ambient-glow {
+    filter: blur(65px);
+    opacity: 0.16;
+}
+body[data-difficulty="hard"] .bg-glow-x::before,
+body[data-difficulty="hard"] .bg-glow-x::after,
+body[data-difficulty="hard"] .bg-glow-x span::before {
+    filter: blur(45px);
+}
+body[data-difficulty="hard"] .bg-glow-o::before,
+body[data-difficulty="hard"] .bg-glow-o::after,
+body[data-difficulty="hard"] .bg-glow-o span::before {
+    filter: blur(40px);
+}
+body[data-difficulty="hard"] .bg-grain {
+    opacity: 0.038;
+}
+
+/* ══════════════════════════════════════
+   Responsive
+   ══════════════════════════════════════ */
+
+@media (max-width: 480px) {
+    .logo { font-size: 2rem; }
+    .tagline { font-size: 0.62rem; letter-spacing: 3px; }
+
+    .board {
+        max-width: 280px;
+        gap: 5px;
+        padding: 5px;
+    }
+
+    .cell {
+        font-size: 2.1rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .scoreboard { gap: 6px; }
+    .score { padding: 8px 0; min-width: 72px; }
+    .score-value { font-size: 1.3rem; }
+
+    .btn {
+        padding: 10px 18px;
+        font-size: 0.78rem;
+    }
+
+    .mode-btn {
+        padding: 7px 14px;
+        font-size: 0.75rem;
+    }
+
+    .mode-btn svg { display: none; }
+}
+
+@media (max-width: 360px) {
+    .board { max-width: 250px; }
+    .cell { font-size: 1.7rem; }
+
+    .controls {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .controls .btn { width: 100%; justify-content: center; }
+}
+
+/* Mobile: scale down glows & reduce blur for GPU perf */
+@media (max-width: 600px) {
+    .bg-glow-x::before { width: 60vw; height: 15vh; filter: blur(50px); }
+    .bg-glow-x::after  { width: 55vw; height: 14vh; filter: blur(55px); }
+    .bg-glow-x span::before { width: 45vw; height: 12vh; filter: blur(60px); }
+    .bg-glow-o::before { width: 50vw; height: 50vw; max-width: 300px; max-height: 300px; filter: blur(45px); }
+    .bg-glow-o::after  { width: 25vw; height: 25vw; max-width: 160px; max-height: 160px; filter: blur(55px); }
+    .bg-glow-o span::before { width: 60vw; height: 60vw; max-width: 380px; max-height: 380px; filter: blur(70px); }
+    .ambient-glow      { width: 320px; height: 320px; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

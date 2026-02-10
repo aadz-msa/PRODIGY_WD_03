@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body data-turn="x" data-difficulty="easy">
+
+    <!-- ═══ Background Layer System ═══ -->
+    <!-- L1: Base gradient (darkest) -->
+    <!-- (handled via body background) -->
+
+    <!-- L2: X-side abstract glow (left) — 4 diagonal beams -->
+    <div class="bg-layer bg-glow-x" aria-hidden="true"><span></span></div>
+
+    <!-- L3: O-side abstract glow (right) — ring halo -->
+    <div class="bg-layer bg-glow-o" aria-hidden="true"><span></span></div>
+
+    <!-- L4: Dual-layer grain / noise overlay -->
+    <div class="bg-layer bg-grain" aria-hidden="true"></div>
+
+    <!-- L5 (legacy): Ambient center glow that reacts to turn -->
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <div class="container">
+
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-x">X</span>
+                <span class="logo-separator">/</span>
+                <span class="logo-o">O</span>
+            </div>
+            <p class="tagline">Tic-Tac-Toe</p>
+        </header>
+
+        <!-- Mode Selection -->
+        <div class="mode-selector">
+            <div class="mode-track">
+                <div class="mode-indicator"></div>
+                <button id="btn-pvp" class="mode-btn active" onclick="setMode('pvp')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>PvP</span>
+                </button>
+                <button id="btn-ai" class="mode-btn" onclick="setMode('ai')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 16s1.5 2 4 2 4-2 4-2"/></svg>
+                    <span>vs AI</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- AI Difficulty (shown only in AI mode) -->
+        <div id="difficulty-selector" class="difficulty-selector hidden">
+            <button class="diff-btn active" data-diff="easy" onclick="setDifficulty('easy')">
+                <span class="diff-dot"></span>Easy
+            </button>
+            <button class="diff-btn" data-diff="medium" onclick="setDifficulty('medium')">
+                <span class="diff-dot"></span>Medium
+            </button>
+            <button class="diff-btn" data-diff="hard" onclick="setDifficulty('hard')">
+                <span class="diff-dot"></span>Hard
+            </button>
+        </div>
+
+        <!-- Scoreboard -->
+        <div class="scoreboard">
+            <div class="score x-score" id="card-x">
+                <span class="score-label">X</span>
+                <span id="score-x" class="score-value">0</span>
+            </div>
+            <div class="score draw-score" id="card-draw">
+                <span class="score-label">Draw</span>
+                <span id="score-draw" class="score-value">0</span>
+            </div>
+            <div class="score o-score" id="card-o">
+                <span class="score-label">O</span>
+                <span id="score-o" class="score-value">0</span>
+            </div>
+        </div>
+
+        <!-- Status Display -->
+        <div id="status" class="status">Player X's Turn</div>
+
+        <!-- Game Board -->
+        <div id="board" class="board">
+            <div class="cell" data-index="0" onclick="handleCellClick(0)"></div>
+            <div class="cell" data-index="1" onclick="handleCellClick(1)"></div>
+            <div class="cell" data-index="2" onclick="handleCellClick(2)"></div>
+            <div class="cell" data-index="3" onclick="handleCellClick(3)"></div>
+            <div class="cell" data-index="4" onclick="handleCellClick(4)"></div>
+            <div class="cell" data-index="5" onclick="handleCellClick(5)"></div>
+            <div class="cell" data-index="6" onclick="handleCellClick(6)"></div>
+            <div class="cell" data-index="7" onclick="handleCellClick(7)"></div>
+            <div class="cell" data-index="8" onclick="handleCellClick(8)"></div>
+        </div>
+
+        <!-- Winning Line Overlay -->
+        <div id="win-line" class="win-line hidden"></div>
+
+        <!-- Control Buttons -->
+        <div class="controls">
+            <button class="btn btn-restart" onclick="restartGame()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                New Round
+            </button>
+            <button class="btn btn-reset" onclick="resetAll()">Reset Scores</button>
+        </div>
+
+        <footer class="footer">
+            <span>Press <kbd>R</kbd> to restart &middot; Numpad to play</span>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
