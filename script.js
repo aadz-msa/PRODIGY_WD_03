@@ -24,36 +24,116 @@ const scoreDraw = document.getElementById('score-draw');
 const difficultySelector = document.getElementById('difficulty-selector');
 const boardEl = document.getElementById('board');
 const landingEl = document.getElementById('landing');
+const setupEl = document.getElementById('setup');
 const gameSectionEl = document.getElementById('game-section');
+const inputX = document.getElementById('input-x');
+const inputO = document.getElementById('input-o');
+const fieldO = document.getElementById('field-o');
+const setupError = document.getElementById('setup-error');
+const labelX = document.getElementById('label-x');
+const labelO = document.getElementById('label-o');
 
-// ── Landing Page → Game Transition ──
+// ── Player Names ──
+let playerNames = { X: 'Player X', O: 'Player O' };
+
+// ── Screen Flow State ──
+let currentScreen = 'landing'; // 'landing' | 'setup' | 'game'
 let gameStarted = false;
 
-function startGame() {
-    if (gameStarted) return;
+// ── Landing → Setup ──
+function goToSetup() {
+    if (currentScreen !== 'landing') return;
+    currentScreen = 'setup';
+
+    landingEl.classList.add('landing-hidden');
+    setTimeout(() => {
+        setupEl.classList.remove('setup-hidden');
+        inputX.focus();
+    }, 200);
+}
+
+// ── Setup → Game ──
+function goToGame() {
+    // Validate names
+    const nameX = inputX.value.trim();
+    const nameO = inputO.value.trim();
+    const isAI = gameMode === 'ai';
+
+    // Clear previous errors
+    setupError.textContent = '';
+    inputX.classList.remove('input-error');
+    inputO.classList.remove('input-error');
+
+    if (!nameX) {
+        inputX.classList.add('input-error');
+        setupError.textContent = 'Player X name cannot be empty.';
+        inputX.focus();
+        return;
+    }
+    if (!isAI && !nameO) {
+        inputO.classList.remove('input-error');
+        inputO.classList.add('input-error');
+        setupError.textContent = 'Player O name cannot be empty.';
+        inputO.focus();
+        return;
+    }
+
+    // Save names
+    playerNames.X = nameX;
+    playerNames.O = isAI ? 'AI' : nameO;
+
+    currentScreen = 'game';
     gameStarted = true;
 
-    // Fade out landing
-    landingEl.classList.add('landing-hidden');
-
-    // Reveal game section after a short stagger
+    // Transition: hide setup, show game
+    setupEl.classList.add('setup-hidden');
     setTimeout(() => {
         gameSectionEl.classList.remove('game-hidden');
         gameSectionEl.classList.add('game-visible');
-    }, 150);
+    }, 200);
 
-    // Initialize game state
+    // Update labels on scoreboard
+    labelX.textContent = playerNames.X;
+    labelO.textContent = playerNames.O;
+
+    // Initialize game
     resetAll();
     updateStatus();
     syncUI();
 }
 
-// Allow Enter key to start
-document.addEventListener('keydown', (e) => {
-    if (!gameStarted && (e.key === 'Enter' || e.key === ' ')) {
-        e.preventDefault();
-        startGame();
+// Update O-field state whenever mode changes
+function syncSetupOField() {
+    if (gameMode === 'ai') {
+        fieldO.classList.add('field-disabled');
+        inputO.value = 'AI';
+        inputO.disabled = true;
+    } else {
+        fieldO.classList.remove('field-disabled');
+        inputO.disabled = false;
+        if (inputO.value === 'AI') inputO.value = '';
     }
+}
+
+// Allow Enter key from landing and setup
+document.addEventListener('keydown', (e) => {
+    if (currentScreen === 'landing' && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        goToSetup();
+    } else if (currentScreen === 'setup' && e.key === 'Enter') {
+        e.preventDefault();
+        goToGame();
+    }
+});
+
+// Clear error styling on input
+inputX.addEventListener('input', () => {
+    inputX.classList.remove('input-error');
+    setupError.textContent = '';
+});
+inputO.addEventListener('input', () => {
+    inputO.classList.remove('input-error');
+    setupError.textContent = '';
 });
 
 // ── UI Hooks: Sync body data-attributes ──
@@ -100,7 +180,10 @@ function setMode(mode) {
     document.getElementById('btn-ai').classList.toggle('active', mode === 'ai');
     difficultySelector.classList.toggle('hidden', mode !== 'ai');
 
-    restartGame();
+    // Sync the O-field on setup screen
+    if (currentScreen === 'setup') syncSetupOField();
+
+    if (gameStarted) restartGame();
 }
 
 function setDifficulty(diff) {
@@ -109,7 +192,7 @@ function setDifficulty(diff) {
     document.querySelectorAll('.diff-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.diff === diff);
     });
-    restartGame();
+    if (gameStarted) restartGame();
 }
 
 // ── Cell Click Handler ──
@@ -165,11 +248,11 @@ function updateStatus() {
     document.body.classList.remove('game-won', 'game-draw');
 
     if (gameMode === 'ai' && currentPlayer === 'O') {
-        statusEl.textContent = 'AI is thinking\u2026';
+        statusEl.textContent = `${playerNames.O} is thinking\u2026`;
         statusEl.classList.add('o-turn', 'thinking');
     } else {
-        const label = (gameMode === 'ai' && currentPlayer === 'X') ? 'Your' : `Player ${currentPlayer}'s`;
-        statusEl.textContent = `${label} Turn`;
+        const name = playerNames[currentPlayer];
+        statusEl.textContent = `${name}'s Turn (${currentPlayer})`;
         statusEl.classList.add(currentPlayer === 'X' ? 'x-turn' : 'o-turn');
     }
 }
@@ -204,10 +287,8 @@ function endGame(result) {
         scoreDraw.textContent = scores.draw;
         animateScore(scoreDraw);
     } else {
-        const winLabel = (gameMode === 'ai' && result.winner === 'O') ? 'AI' :
-                         (gameMode === 'ai' && result.winner === 'X') ? 'You' :
-                         `Player ${result.winner}`;
-        statusEl.textContent = `${winLabel} Won!`;
+        const winName = playerNames[result.winner];
+        statusEl.textContent = `${winName} Won!`;
         statusEl.classList.add('winner', result.winner === 'X' ? 'x-turn' : 'o-turn');
         document.body.classList.add('game-won');
         document.body.dataset.turn = result.winner.toLowerCase();
@@ -387,13 +468,15 @@ function findBestMove(player) {
     return -1;
 }
 
-// ── Keyboard Support ──
+// ── Keyboard Support (game-only) ──
 document.addEventListener('keydown', (e) => {
-    if (!gameStarted) return;
+    if (currentScreen !== 'game') return;
     if (e.key === 'r' || e.key === 'R') restartGame();
     const numpadMap = { '7': 0, '8': 1, '9': 2, '4': 3, '5': 4, '6': 5, '1': 6, '2': 7, '3': 8 };
     if (numpadMap[e.key] !== undefined) handleCellClick(numpadMap[e.key]);
 });
 
-// ── Initialize (deferred — game logic waits for Start) ──
-// Landing is visible by default; game section is hidden.
+// ── Initialize ──
+// Landing is visible by default; setup & game sections are hidden.
+// Sync O-field on load in case mode is already set.
+syncSetupOField();
