@@ -27,6 +27,26 @@
     <!-- L5 (legacy): Ambient center glow that reacts to turn -->
     <div class="ambient-glow" aria-hidden="true"></div>
 
+    <!-- ═══ Landing Section ═══ -->
+    <section id="landing" class="landing">
+        <div class="landing-content">
+            <div class="landing-marks" aria-hidden="true">
+                <span class="landing-x">X</span>
+                <span class="landing-slash">/</span>
+                <span class="landing-o">O</span>
+            </div>
+            <h1 class="landing-title">Tic Tac Toe</h1>
+            <p class="landing-tagline">Classic strategy. Modern craft.</p>
+            <button id="start-btn" class="start-btn" onclick="startGame()">
+                <span>Start Game</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+            <span class="landing-hint">Press <kbd>Enter</kbd> to begin</span>
+        </div>
+    </section>
+
+    <!-- ═══ Game Section (hidden until Start) ═══ -->
+    <section id="game-section" class="game-section game-hidden">
     <div class="container">
 
         <!-- Header -->
@@ -115,6 +135,7 @@
             <span>Press <kbd>R</kbd> to restart &middot; Numpad to play</span>
         </footer>
     </div>
+    </section>
 
     <script src="script.js"></script>
 </body>

@@ -23,6 +23,38 @@ const scoreO = document.getElementById('score-o');
 const scoreDraw = document.getElementById('score-draw');
 const difficultySelector = document.getElementById('difficulty-selector');
 const boardEl = document.getElementById('board');
+const landingEl = document.getElementById('landing');
+const gameSectionEl = document.getElementById('game-section');
+
+// ── Landing Page → Game Transition ──
+let gameStarted = false;
+
+function startGame() {
+    if (gameStarted) return;
+    gameStarted = true;
+
+    // Fade out landing
+    landingEl.classList.add('landing-hidden');
+
+    // Reveal game section after a short stagger
+    setTimeout(() => {
+        gameSectionEl.classList.remove('game-hidden');
+        gameSectionEl.classList.add('game-visible');
+    }, 150);
+
+    // Initialize game state
+    resetAll();
+    updateStatus();
+    syncUI();
+}
+
+// Allow Enter key to start
+document.addEventListener('keydown', (e) => {
+    if (!gameStarted && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        startGame();
+    }
+});
 
 // ── UI Hooks: Sync body data-attributes ──
 function syncUI() {
@@ -82,6 +114,7 @@ function setDifficulty(diff) {
 
 // ── Cell Click Handler ──
 function handleCellClick(index) {
+    if (!gameStarted) return;
     if (!gameActive || board[index] !== '') return;
     if (gameMode === 'ai' && currentPlayer === 'O') return;
 
@@ -356,11 +389,11 @@ function findBestMove(player) {
 
 // ── Keyboard Support ──
 document.addEventListener('keydown', (e) => {
+    if (!gameStarted) return;
     if (e.key === 'r' || e.key === 'R') restartGame();
     const numpadMap = { '7': 0, '8': 1, '9': 2, '4': 3, '5': 4, '6': 5, '1': 6, '2': 7, '3': 8 };
     if (numpadMap[e.key] !== undefined) handleCellClick(numpadMap[e.key]);
 });
 
-// ── Initialize ──
-updateStatus();
-syncUI();
+// ── Initialize (deferred — game logic waits for Start) ──
+// Landing is visible by default; game section is hidden.
